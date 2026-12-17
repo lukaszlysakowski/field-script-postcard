@@ -183,7 +183,7 @@ function svgGroup(id, color, paths) {
         paths.map(d => `    <path d="${d}"/>\n`).join('') + '  </g>\n';
 }
 
-function buildSVG(side) {
+function buildSVG(side = currentSide()) {   // no side given: the one in view
     const s = sideStrokes(side);
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
         `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ` +
