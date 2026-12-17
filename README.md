@@ -3,6 +3,8 @@
 A postcard edition of [Field Script](https://github.com/lukaszlysakowski/field-script) for the
 Plotter Postcard Exchange (#ptpx): a letter no one can read. A 6 × 4 in card, plotted on both sides.
 
+**Try it live:** [Ember Days Postcard](https://lukaszlysakowski.github.io/ember-days-postcard/) · [Field Script Postcard](https://lukaszlysakowski.github.io/field-script-postcard/)
+
 - **Front:** a Field Script composition in its frame: recursive subdivision driven by a density
   wave, word-weight noise turning order into disorder within each "word", highways crossing the
   strata, and threads joining consecutive marks (black, red or off).
