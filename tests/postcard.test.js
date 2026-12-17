@@ -38,3 +38,16 @@ test('fitToBack keeps strokes wholly inside the allowed area', () => {
     const kept = pc.fitToBack([[{ x: 10, y: 10 }, { x: 20, y: 20 }], [{ x: 60, y: 10 }, { x: 90, y: 10 }]]);
     assert.strictEqual(kept.length, 1);
 });
+
+test('5 x 7 in card: zones measured from the right and bottom edges; back to 4 x 6', () => {
+    assert.strictEqual(pc.setCardSize('5x7'), '5x7');
+    near(pc.CARD.W, 177.8, 1e-9, 'W'); near(pc.CARD.H, 127, 1e-9, 'H');
+    near(pc.FRONT.x1, 171.8, 1e-9, 'front x1');
+    near(pc.BARCODE.left, 177.8 - 120.65, 1e-9, 'strip left'); near(pc.BARCODE.top, 127 - 15.875, 1e-9, 'strip top');
+    near(pc.MESSAGE_RIGHT, 84.9, 1e-9, 'message half');
+    assert.ok(!pc.allowedOnBack({ x: 100, y: 120 }), 'barcode strip');
+    assert.ok(pc.allowedOnBack({ x: 80, y: 100 }), 'message half, lower');
+    for (const k of ['x0', 'x1']) for (const y of [pc.MESSAGE.y0, pc.MESSAGE.y1]) assert.ok(pc.allowedOnBack({ x: pc.MESSAGE[k], y }));
+    assert.strictEqual(pc.setCardSize('nope'), '4x6', 'unknown sizes fall back to 4 x 6');
+    near(pc.CARD.W, 152.4, 1e-9, 'W again');
+});

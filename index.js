@@ -1,4 +1,4 @@
-// Field Script Postcard — a 6 × 4 in card for the Plotter Postcard Exchange: a letter no one can
+// Field Script Postcard — a 6 × 4 or 7 × 5 in card for the Plotter Postcard Exchange: a letter no one can
 // read. The front is a Field Script composition in its frame; the back carries a short message in
 // the same writing, in the message half where a letter goes, and the colophon. The address half,
 // stamp corner and barcode strip stay clear. Card geometry: postcard.js · writing: script.js
@@ -8,11 +8,14 @@ const INK = '#1A1613';
 const RED = '#843C41';            // Field Script's thread red
 const PX_PER_MM = 6;
 const PRESETS_KEY = 'fieldScriptPostcardPresets';
-const W = CARD.W, H = CARD.H;
-const FRONT_ROWS = 4, MESSAGE_LINES = 6;
+let W = CARD.W, H = CARD.H;
+const FRONT_ROWS = 4, MESSAGE_PITCH = 10.3;    // mm between lines of the back's message (six on a 4 × 6)
+const CARD_KEYS = ['4x6', '5x7'];
+const PLOTTER_KEYS = ['idraw', 'axidraw'];      // SerialPlot's MACHINES keys
 
 const CONTROL_DEFS = [
     { key: 'view',       label: 'View',        opts: ['Front', 'Back'], def: 0, display: true },
+    { key: 'card',       label: 'Card',        opts: ['4×6', '5×7'], def: 0 },
     { key: 'density',    label: 'Density',     opts: DENSITY_OPTIONS.map(d => d.name), def: 1 },
     { key: 'depth',      label: 'Max depth',   opts: DEPTH_OPTIONS.map(String), def: 3 },
     { key: 'wave',       label: 'Wave',        opts: WAVE_OPTIONS.map(w => w.name), def: 2 },
@@ -27,7 +30,8 @@ const CONTROL_DEFS = [
     { key: 'threads',    label: 'Threads',     opts: ['Off', 'Black', 'Red'], def: 1, display: true },
     { key: 'border',     label: 'Frame',       opts: ['On', 'Off'], def: 0, display: true },
     { key: 'message',    label: 'Message',     opts: ['On', 'Off'], def: 0, display: true },
-    { key: 'zones',      label: 'Post zones',  opts: ['Show', 'Hide'], def: 0, display: true }
+    { key: 'zones',      label: 'Post zones',  opts: ['Show', 'Hide'], def: 0, display: true },
+    { key: 'plotter',    label: 'Plotter',     opts: ['iDraw A3', 'AxiDraw'], def: 0, display: true }
 ];
 
 const ui = {};
@@ -47,7 +51,19 @@ function genOpts(over) {
 
 function frontGridBox() { return { x0: FRONT.x0 + 2, y0: FRONT.y0 + 2, x1: FRONT.x1 - 2, y1: FRONT.y1 - 2 }; }
 
+// Lay the card out at the chosen size and fit the canvas to it.
+function applyCard() {
+    setCardSize(CARD_KEYS[ui.card]);
+    W = CARD.W; H = CARD.H;
+    const w = Math.round(W * PX_PER_MM), h = Math.round(H * PX_PER_MM);
+    if (width !== w || height !== h) resizeCanvas(w, h);
+}
+
+// What the Serial Plot panel opens with: 1:1 on a sheet the size of the card, on the chosen plotter.
+function plotOptions() { return { actualSize: true, paper: CARD_KEYS[ui.card], machine: PLOTTER_KEYS[ui.plotter] }; }
+
 function regenerate(newSeed) {
+    applyCard();
     if (newSeed) state.seed = Math.floor(Math.random() * 1e9);
     state.date = new Date();
     randomSeed(state.seed); noiseSeed(state.seed);
@@ -56,6 +72,7 @@ function regenerate(newSeed) {
     // Field Script's word-weight noise makes the words and the gaps; the last line runs short.
     randomSeed(state.seed + 1); noiseSeed(state.seed + 1);
     const marks = [], threads = [];
+    const MESSAGE_LINES = Math.max(3, Math.round((MESSAGE.y1 - MESSAGE.y0) / MESSAGE_PITCH));
     const pitch = (MESSAGE.y1 - MESSAGE.y0) / MESSAGE_LINES, lineH = pitch * 0.62, width = MESSAGE.x1 - MESSAGE.x0;
     for (let i = 0; i < MESSAGE_LINES; i++) {
         const frac = i === MESSAGE_LINES - 1 ? random(0.35, 0.65) : random(0.82, 1);
@@ -170,7 +187,7 @@ function buildSVG(side) {
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
         `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ` +
         `width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">\n` +
-        `  <title>Field Script Postcard · seed ${state.seed} · ${fmtDate(state.date)} · ${side}</title>\n` +
+        `  <title>Field Script Postcard · ${CARD_KEYS[ui.card]} · seed ${state.seed} · ${fmtDate(state.date)} · ${side}</title>\n` +
         `  <rect width="${W}" height="${H}" fill="${PAPER}"/>\n` +
         svgGroup('Black', INK, s.black.map(pathD)) + svgGroup('Red', RED, s.red.map(pathD)) + '</svg>\n';
 }
@@ -188,12 +205,12 @@ function downloadBlob(blob, filename) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function exportSVG() { downloadBlob(new Blob([plotSVG()], { type: 'image/svg+xml' }), `field-script-postcard-seed${state.seed}-${currentSide()}.svg`); }
+function exportSVG() { downloadBlob(new Blob([plotSVG()], { type: 'image/svg+xml' }), `field-script-postcard-${CARD_KEYS[ui.card]}-seed${state.seed}-${currentSide()}.svg`); }
 
 function exportPNG(k) {
     pixelDensity(k);
     renderAll();
-    saveCanvas(`field-script-postcard-seed${state.seed}-${currentSide()}-${k}x`, 'png');
+    saveCanvas(`field-script-postcard-${CARD_KEYS[ui.card]}-seed${state.seed}-${currentSide()}-${k}x`, 'png');
     pixelDensity(1);
     renderAll();
 }
@@ -248,6 +265,7 @@ async function setLetterFont(name) {
 
 function setupControls() {
     const panel = document.getElementById('controls');
+    let plotterRow = null;   // goes last, under its own heading
     for (const d of CONTROL_DEFS) {
         if (d.key === 'threads') panel.append(sectionLabel('Display'));
         if (d.key === 'message') panel.append(sectionLabel('Back'));
@@ -258,7 +276,7 @@ function setupControls() {
         sel.value = String(ui[d.key]);
         sel.addEventListener('change', () => { ui[d.key] = +sel.value; if (d.display) renderAll(); else regenerate(false); });
         ctrlButtons[d.key] = sel;
-        panel.append(makeRow(d.label, sel));
+        if (d.key === 'plotter') plotterRow = makeRow(d.label, sel); else panel.append(makeRow(d.label, sel));
     }
     const font = document.createElement('select');
     font.id = 'letterFont';
@@ -268,6 +286,7 @@ function setupControls() {
     font.addEventListener('change', () => setLetterFont(font.value));
     panel.append(makeRow('Font', font));
 
+    panel.append(sectionLabel('Serial plot'), plotterRow);
     document.getElementById('btn-random').addEventListener('click', randomizeAll);
     document.getElementById('btn-refresh').addEventListener('click', () => regenerate(true));
     document.getElementById('btn-svg').addEventListener('click', exportSVG);
@@ -372,7 +391,7 @@ function setupPresets() {
 // --- p5 -----------------------------------------------------------------------------------------
 
 function setup() {
-    const c = createCanvas(Math.round(W * PX_PER_MM), Math.round(H * PX_PER_MM));
+    const c = createCanvas(Math.round(W * PX_PER_MM), Math.round(H * PX_PER_MM));   // regenerate() refits it
     c.parent('canvas-container');
     pixelDensity(1);
     noLoop();
